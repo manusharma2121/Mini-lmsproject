@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Courses - Mini LMS</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <!-- Top Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="logo">🚀 Mini LMS</h1>
+            <div class="nav-links">
+                <a href="/courses/" class="active">Courses</a>
+                <a href="/assignments/">Assignments</a>
+                <button onclick="logout()" class="logout-btn">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1>Courses</h1>
+            <div id="roleInfo" class="role-badge"></div>
+        </div>
+
+        <!-- Instructor: Create Course -->
+        <div id="instructorSection" class="create-section" style="display:none;">
+            <h2>Create New Course</h2>
+            <input type="text" id="courseTitle" placeholder="Course Title" required>
+            <textarea id="courseDesc" placeholder="Course Description" rows="3" required></textarea>
+            <button onclick="createCourse()" class="btn-primary">Create Course</button>
+        </div>
+
+        <!-- Courses Grid -->
+        <h2 class="section-title">Available Courses</h2>
+        <div id="coursesList" class="courses-grid">
+            <!-- JS will fill beautiful cards here -->
+        </div>
+
+        <div id="noCourses" class="no-courses">
+            <p>No courses available yet.<br>Be the first to create one if you're an instructor!</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/';
+
+        async function loadProfile() {
+            const res = await fetch(`${API_BASE}/accounts/profile/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const user = await res.json();
+            
+            document.getElementById('roleInfo').innerHTML = 
+                `<span class="badge ${user.role}">👤 ${user.role.toUpperCase()}</span>`;
+
+            if (user.role === 'instructor') {
+                document.getElementById('instructorSection').style.display = 'block';
+            }
+            loadCourses(user.role);
+        }
+
+        async function loadCourses(role) {
+            const res = await fetch(`${API_BASE}/courses/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const courses = await res.json();
+            
+            const container = document.getElementById('coursesList');
+            container.innerHTML = '';
+
+            if (courses.length === 0) {
+                document.getElementById('noCourses').style.display = 'block';
+                return;
+            }
+
+            document.getElementById('noCourses').style.display = 'none';
+
+            courses.forEach(course => {
+                const card = document.createElement('div');
+                card.className = 'course-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3>${course.title}</h3>
+                        <span class="instructor">by ${course.instructor}</span>
+                    </div>
+                    <p class="description">${course.description}</p>
+                    <div class="card-footer">
+                        <span class="students">👥 ${course.students_count} students</span>
+                        ${role === 'student' ? 
+                            `<button onclick="enroll(${course.id})" class="enroll-btn">Enroll Now</button>` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function createCourse() {
+            const title = document.getElementById('courseTitle').value;
+            const description = document.getElementById('courseDesc').value;
+            
+            if (!title || !description) return alert("Please fill all fields");
+
+            await fetch(`${API_BASE}/courses/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({title, description})
+            });
+            alert('Course created successfully!');
+            loadCourses('instructor');
+            document.getElementById('courseTitle').value = '';
+            document.getElementById('courseDesc').value = '';
+        }
+
+        async function enroll(pk) {
+            await fetch(`${API_BASE}/courses/${pk}/enroll/`, {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            alert('✅ Successfully enrolled!');
+            loadCourses('student');
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/';
+        }
+
+        // Load everything
+        loadProfile();
+    </script>
+</body>
+</html>

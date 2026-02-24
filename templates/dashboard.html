@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Mini LMS</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+</head>
+<body>
+    <!-- Premium Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="logo">🚀 Mini LMS</h1>
+            <div class="nav-links">
+                <a href="/dashboard/" class="active"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="/courses/"><i class="fas fa-book"></i> Courses</a>
+                <a href="/assignments/"><i class="fas fa-tasks"></i> Assignments</a>
+            </div>
+            <div style="display:flex; align-items:center; gap:20px;">
+                <button onclick="toggleDarkMode()" style="background:none; border:none; font-size:24px; cursor:pointer;">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <div onclick="logout()" class="avatar" title="Logout">👤</div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container max-w-6xl mx-auto px-6 py-12">
+        <div class="glass-card">
+            <h1 id="welcome" class="text-5xl font-bold mb-3">Welcome back, <span id="username" class="text-indigo-600"></span>! 👋</h1>
+            <p class="text-xl text-gray-600 dark:text-gray-300">Ready to continue your learning journey?</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 my-12">
+            <div class="stat-card">
+                <i class="fas fa-book text-4xl text-indigo-500 mb-4"></i>
+                <h3 class="text-4xl font-bold">12</h3>
+                <p>Total Courses</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-user-graduate text-4xl text-green-500 mb-4"></i>
+                <h3 id="enrolledCount" class="text-4xl font-bold">5</h3>
+                <p>Enrolled</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-tasks text-4xl text-orange-500 mb-4"></i>
+                <h3 class="text-4xl font-bold">8</h3>
+                <p>Assignments</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-clock text-4xl text-red-500 mb-4"></i>
+                <h3 class="text-4xl font-bold">3</h3>
+                <p>Pending</p>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <h2 class="section-title text-white text-4xl font-bold mb-8">Quick Actions</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <a href="/courses/" class="course-card p-10 text-center hover:scale-105">
+                <i class="fas fa-plus-circle text-6xl mb-6 text-indigo-500"></i>
+                <h3 class="text-2xl font-semibold">Browse All Courses</h3>
+                <p class="text-gray-500 mt-2">Discover new courses</p>
+            </a>
+            <a href="/assignments/" class="course-card p-10 text-center hover:scale-105">
+                <i class="fas fa-pen-nib text-6xl mb-6 text-indigo-500"></i>
+                <h3 class="text-2xl font-semibold">Submit Assignments</h3>
+                <p class="text-gray-500 mt-2">Complete your tasks</p>
+            </a>
+            <a href="#" onclick="alert('Profile page coming soon! 🚀')" class="course-card p-10 text-center hover:scale-105">
+                <i class="fas fa-user-circle text-6xl mb-6 text-indigo-500"></i>
+                <h3 class="text-2xl font-semibold">My Profile</h3>
+                <p class="text-gray-500 mt-2">View progress &amp; achievements</p>
+            </a>
+        </div>
+    </div>
+
+    <footer>
+        <p class="text-white/70 text-center py-8">© 2026 Mini LMS • Made with ❤️ in India</p>
+    </footer>
+
+    <script>
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/';
+
+        async function loadDashboard() {
+            try {
+                const res = await fetch('http://127.0.0.1:8000/api/accounts/profile/', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                const user = await res.json();
+                document.getElementById('username').textContent = user.username;
+            } catch(e) {
+                console.log("Profile load failed");
+            }
+        }
+
+        function toggleDarkMode() {
+            document.body.classList.toggle('dark-mode');
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/';
+        }
+
+        loadDashboard();
+    </script>
+</body>
+</html>

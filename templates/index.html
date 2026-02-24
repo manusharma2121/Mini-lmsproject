@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mini LMS - Welcome</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        .glass-card { max-width: 420px; margin: 40px auto; }
+        input { width: 100%; padding: 16px; margin: 10px 0; border-radius: 16px; border: 1px solid #ddd; font-size: 16px; }
+        input:focus { outline: none; border-color: #667eea; box-shadow: 0 0 0 3px rgba(102,126,234,0.2); }
+    </style>
+</head>
+<body>
+    <div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500">
+        <div class="glass-card p-10 rounded-3xl shadow-2xl bg-white/90 backdrop-blur-xl">
+            <div class="text-center mb-10">
+                <h1 class="logo text-6xl">🚀 Mini LMS</h1>
+                <p class="text-xl mt-2 text-gray-600">Learn Better. Teach Smarter.</p>
+            </div>
+
+            <h2 class="text-3xl font-bold text-center mb-8 text-gray-800">Welcome Back</h2>
+
+            <!-- Login Form -->
+            <input type="text" id="username" placeholder="Username" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <button onclick="login()" class="btn-primary w-full text-lg py-4 mt-4">Login</button>
+
+            <p class="text-center mt-6 text-sm text-gray-600">
+                New here? 
+                <a href="#" onclick="showRegister()" class="text-indigo-600 font-bold hover:underline">Create Account</a>
+            </p>
+
+            <!-- Register Form (Hidden by default) -->
+            <div id="registerForm" style="display: none; margin-top: 30px;">
+                <h3 class="text-2xl font-semibold mb-6 text-center">Create New Account</h3>
+                <input type="text" id="reg_username" placeholder="Username" required>
+                <input type="email" id="reg_email" placeholder="Email (optional)">
+                <select id="reg_role" class="w-full p-4 rounded-2xl border mb-4">
+                    <option value="student">I'm a Student</option>
+                    <option value="instructor">I'm an Instructor</option>
+                </select>
+                <input type="password" id="reg_password" placeholder="Password" required>
+                <button onclick="register()" class="btn-primary w-full py-4">Register &amp; Login</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+
+        // Login Function
+        async function login() {
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value.trim();
+
+            if (!username || !password) return alert("Please enter username and password");
+
+            const res = await fetch(`${API_BASE}/token/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await res.json();
+
+            if (data.access) {
+                localStorage.setItem('access_token', data.access);
+                localStorage.setItem('refresh_token', data.refresh);
+                window.location.href = '/dashboard/';
+            } else {
+                alert('❌ Login failed!\nWrong username or password.');
+            }
+        }
+
+        // Register Function (Fixed & Complete)
+        async function register() {
+            const username = document.getElementById('reg_username').value.trim();
+            const email = document.getElementById('reg_email').value.trim();
+            const role = document.getElementById('reg_role').value;
+            const password = document.getElementById('reg_password').value.trim();
+
+            if (!username || !password) return alert("Username and password are required");
+
+            const res = await fetch(`${API_BASE}/accounts/register/`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, email, role, password })
+            });
+
+            if (res.ok) {
+                alert('✅ Account created successfully!\nYou can now login.');
+                document.getElementById('registerForm').style.display = 'none';
+                // Auto-fill login fields
+                document.getElementById('username').value = username;
+                document.getElementById('password').value = password;
+            } else {
+                const error = await res.text();
+                alert('❌ Registration failed:\n' + error);
+            }
+        }
+
+        function showRegister() {
+            document.getElementById('registerForm').style.display = 'block';
+        }
+
+        // Press Enter to login
+        document.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') login();
+        });
+    </script>
+</body>
+</html>

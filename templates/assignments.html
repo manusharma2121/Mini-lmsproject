@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assignments - Mini LMS</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <!-- Top Navigation (same as courses) -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <h1 class="logo">🚀 Mini LMS</h1>
+            <div class="nav-links">
+                <a href="/courses/">Courses</a>
+                <a href="/assignments/" class="active">Assignments</a>
+                <button onclick="logout()" class="logout-btn">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1>Assignments</h1>
+            <div id="roleInfo" class="role-badge"></div>
+        </div>
+
+        <!-- Instructor: Create Assignment -->
+        <div id="instructorSection" class="create-section" style="display:none;">
+            <h2>Create New Assignment</h2>
+            <input type="text" id="assignTitle" placeholder="Assignment Title" required>
+            <textarea id="assignDesc" placeholder="Assignment Description" rows="3" required></textarea>
+            <input type="datetime-local" id="dueDate" required>
+            <input type="number" id="courseId" placeholder="Course ID (e.g. 1)" required>
+            <button onclick="createAssignment()" class="btn-primary">Create Assignment</button>
+        </div>
+
+        <!-- Assignments Grid -->
+        <h2 class="section-title">Your Assignments / Submissions</h2>
+        <div id="assignmentsList" class="courses-grid">
+            <!-- Beautiful cards loaded by JS -->
+        </div>
+
+        <div id="noAssignments" class="no-courses">
+            <p>No assignments yet.<br>Instructors can create them from here!</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:8000/api';
+        const token = localStorage.getItem('access_token');
+        if (!token) window.location.href = '/';
+
+        async function loadProfile() {
+            const res = await fetch(`${API_BASE}/accounts/profile/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const user = await res.json();
+            
+            document.getElementById('roleInfo').innerHTML = 
+                `<span class="badge ${user.role}">📝 ${user.role.toUpperCase()}</span>`;
+
+            if (user.role === 'instructor') {
+                document.getElementById('instructorSection').style.display = 'block';
+            }
+            loadAssignments(user.role);
+        }
+
+        async function loadAssignments(role) {
+            const res = await fetch(`${API_BASE}/courses/assignments/`, {
+                headers: { Authorization: `Bearer ${token}` }
+            });
+            const assignments = await res.json();
+            
+            const container = document.getElementById('assignmentsList');
+            container.innerHTML = '';
+
+            if (assignments.length === 0) {
+                document.getElementById('noAssignments').style.display = 'block';
+                return;
+            }
+            document.getElementById('noAssignments').style.display = 'none';
+
+            const now = new Date();
+
+            assignments.forEach(ass => {
+                const due = new Date(ass.due_date);
+                const isOverdue = due < now && role === 'student';
+                
+                const card = document.createElement('div');
+                card.className = 'course-card assignment-card';
+                card.innerHTML = `
+                    <div class="card-header">
+                        <h3>${ass.title}</h3>
+                        <span class="instructor">Course ${ass.course}</span>
+                    </div>
+                    <p class="description">${ass.description}</p>
+                    <div class="card-footer">
+                        <span class="due-date ${isOverdue ? 'overdue' : ''}">
+                            📅 Due: ${due.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})} 
+                            ${due.toLocaleTimeString('en-US', {hour:'2-digit', minute:'2-digit'})}
+                        </span>
+                        ${role === 'student' ? `
+                            <div class="submission-box">
+                                <textarea id="sub_${ass.id}" placeholder="Write your submission here..."></textarea>
+                                <button onclick="submitAssignment(${ass.id})" class="enroll-btn">Submit Assignment</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        async function createAssignment() {
+            const title = document.getElementById('assignTitle').value;
+            const description = document.getElementById('assignDesc').value;
+            const due_date = document.getElementById('dueDate').value;
+            const course = document.getElementById('courseId').value;
+
+            if (!title || !description || !due_date || !course) {
+                return alert("Please fill all fields");
+            }
+
+            await fetch(`${API_BASE}/courses/assignments/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({title, description, due_date, course})
+            });
+            alert('✅ Assignment created successfully!');
+            loadAssignments('instructor');
+            // Clear form
+            document.getElementById('assignTitle').value = '';
+            document.getElementById('assignDesc').value = '';
+            document.getElementById('dueDate').value = '';
+            document.getElementById('courseId').value = '';
+        }
+
+        async function submitAssignment(assignId) {
+            const content = document.getElementById(`sub_${assignId}`).value.trim();
+            if (!content) return alert("Please write something before submitting!");
+
+            await fetch(`${API_BASE}/courses/submissions/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`
+                },
+                body: JSON.stringify({assignment: assignId, content})
+            });
+            alert('✅ Assignment submitted successfully!');
+            document.getElementById(`sub_${assignId}`).value = '';
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/';
+        }
+
+        // Load on page open
+        loadProfile();
+    </script>
+</body>
+</html>
